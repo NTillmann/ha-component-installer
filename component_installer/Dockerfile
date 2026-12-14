@@ -7,4 +7,5 @@ RUN apk add --no-cache python3 git openssh-client openssh-keygen
 COPY installer.py /installer.py
 COPY custom_components/component_installer /companion
 
-CMD [ "python3", "-u", "/installer.py" ]
+# with-contenv hands the container environment (SUPERVISOR_TOKEN) to the program, as in the official Git pull app
+CMD [ "/usr/bin/with-contenv", "python3", "-u", "/installer.py" ]

@@ -1,0 +1,27 @@
+name: Component installer
+version: "1.0.0"
+slug: component_installer
+description: Installs one custom integration from a git repository, verifies that Core loaded it, rolls back if not
+url: https://github.com/NTillmann/ha-component-installer
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+hassio_api: true
+hassio_role: homeassistant
+discovery:
+  - component_installer
+map:
+  - homeassistant_config:rw
+options:
+  repository: null
+  domain: null
+  branch: main
+  known_hosts: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+schema:
+  repository: str
+  domain: match(^[a-z0-9_]+$)
+  branch: match(^[A-Za-z0-9._/-]+$)
+  known_hosts: str

@@ -1,0 +1,12 @@
+{
+  "domain": "component_installer",
+  "name": "Component installer",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/NTillmann/ha-component-installer",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -406,9 +406,13 @@ def test_companion_is_installed_and_refreshed(make, tmp_path):
     inst = make()
     live = inst.config / "custom_components/component_installer"
     assert inst.ensure_companion() and (live / "manifest.json").exists()
-    assert not inst.ensure_companion()  # unchanged
+    assert inst.ensure_companion()  # unchanged, but Core has not restarted since: still needs a restart (1.0.0 bug)
+    inst.companion_restarted()
+    assert not inst.ensure_companion()  # unchanged and restarted
     (tmp_path / "companion/update.py").write_text("# new\n")
     assert inst.ensure_companion() and (live / "update.py").exists()
+    inst.companion_restarted()
+    assert not inst.ensure_companion()
 
 
 # --- HTTP API ------------------------------------------------------------------------------------------------

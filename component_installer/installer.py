@@ -8,6 +8,7 @@ custom_components: Home Assistant loads every directory there by its manifest's 
 """
 
 import hmac
+import hashlib
 import json
 import os
 import re
@@ -84,6 +85,11 @@ class Installer:
             token.touch(mode=0o600)
             token.write_text(secrets.token_urlsafe(32))
         self.token = token.read_text()
+
+    def companion_restarted(self) -> None:
+        """Core has restarted since this companion version was installed: no further restart for it."""
+        self.state["companion_restarted"] = self.companion_digest
+        self.save()
 
     def save(self) -> None:
         (self.data / "state.tmp").write_text(json.dumps(self.state))
@@ -293,15 +299,18 @@ class Installer:
         return True
 
     def ensure_companion(self) -> bool:
-        """Install or refresh the companion integration; True when its files changed (Core must restart)."""
+        """Install or refresh the companion integration; True while Core has not been restarted successfully since
+        this companion version was installed (a failed restart is retried at the next start)."""
         live = self.config / "custom_components" / COMPANION
 
         def tree(root: Path) -> dict:
             return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*")
                     if p.is_file() and "__pycache__" not in p.parts}
 
-        if live.is_dir() and not live.is_symlink() and tree(live) == tree(self.companion):
-            return False
+        wanted = tree(self.companion)
+        self.companion_digest = hashlib.sha256(json.dumps(sorted((k, v.hex()) for k, v in wanted.items())).encode()).hexdigest()
+        if live.is_dir() and not live.is_symlink() and tree(live) == wanted:
+            return self.state.get("companion_restarted") != self.companion_digest
         staging, prev = self.work / f"{COMPANION}.staging", self.work / f"{COMPANION}.prev"
         for old in (staging, prev):
             if old.exists():
@@ -382,10 +391,13 @@ def main() -> None:
         print(f"discovery failed: {err}", flush=True)
     server = ThreadingHTTPServer(("0.0.0.0", PORT), handler(installer))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    if not installer.first_install() and changed:
-        print("companion changed: restarting Core", flush=True)
+    if installer.first_install():
+        installer.companion_restarted()
+    elif changed:
+        print("companion not loaded yet: restarting Core", flush=True)
         try:
             installer.restart()
+            installer.companion_restarted()
         except Exception as err:  # noqa: BLE001
             print(f"Core restart failed: {err}", flush=True)
     threading.Event().wait()
